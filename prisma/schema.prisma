@@ -1,0 +1,75 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+model Outlet {
+  id       Int       @id @default(autoincrement())
+  slug     String    @unique
+  name     String
+  feedUrl  String
+  articles Article[]
+}
+
+model Article {
+  id              Int              @id @default(autoincrement())
+  outletId        Int
+  url             String           @unique
+  title           String
+  titleNorm       String
+  publishedAt     DateTime?
+  fetchedAt       DateTime         @default(now())
+  outlet          Outlet           @relation(fields: [outletId], references: [id])
+  classifications Classification[]
+
+  @@unique([outletId, titleNorm])
+  @@index([outletId, publishedAt])
+}
+
+model Classification {
+  id            Int      @id @default(autoincrement())
+  model         String
+  promptVersion String
+  articleId     Int
+  confidence    Float    @db.Float
+  classifiedAt  DateTime @default(now())
+  topic         Topic
+  article       Article  @relation(fields: [articleId], references: [id])
+  entities      Entity[]
+
+  @@unique([model, articleId, promptVersion])
+  @@index([articleId])
+}
+
+enum Topic {
+  INTERNATIONAL
+  POLITICS
+  ENTERTAINMENT
+  HEALTH
+  TECH
+  ENVIRONMENT
+  SOCIAL_ISSUES
+  SPORTS
+  FINANCE
+  CRIME
+  OTHER
+}
+
+model Entity {
+  id              Int              @id @default(autoincrement())
+  name            String
+  slug            String           @unique
+  type            EntityType
+  aliases         String[]
+  classifications Classification[]
+}
+
+enum EntityType {
+  LEADER
+  PARTY
+  INSTITUTION
+}
